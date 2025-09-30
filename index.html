@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake API и Real-time приложение</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid #e9ecef;
+        }
+        h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        select, input {
+            padding: 10px;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .data-container {
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+        }
+        .data-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+        }
+        .messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+        .message {
+            background: white;
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 15px;
+            border: 1px solid #e9ecef;
+            max-width: 80%;
+        }
+        .message.own {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            background: white;
+        }
+        .chat-input input {
+            flex: 1;
+            margin-right: 10px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .sse-updates {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .update-item {
+            background: white;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 3px solid #28a745;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #007bff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .user-info {
+            flex: 1;
+        }
+        .post-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .post-title {
+            color: #007bff;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .post-body {
+            color: #666;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>😈 Fake API и Real-time приложение</h1>
+
+        <div class="section">
+            <h2>😈 Fake API - JSONPlaceholder</h2>
+            <div class="controls">
+                <select id="dataType">
+                    <option value="users">Пользователи</option>
+                    <option value="posts">Посты</option>
+                    <option value="comments">Комментарии</option>
+                    <option value="albums">Альбомы</option>
+                </select>
+                <button onclick="loadData()">😈 Загрузить данные</button>
+                <button onclick="clearData()">😈 Очистить</button>
+                <select id="limit">
+                    <option value="5">5 записей</option>
+                    <option value="10" selected>10 записей</option>
+                    <option value="20">20 записей</option>
+                </select>
+            </div>
+            <div id="apiStatus" class="status"></div>
+            <div id="apiData" class="data-container"></div>
+        </div>
+
+        <div class="section">
+            <h2>😈 WebSocket Чат</h2>
+            <div id="websocketStatus" class="status disconnected">😈 WebSocket отключен</div>
+            <div class="chat-container">
+                <div id="messages" class="messages"></div>
+                <div class="chat-input">
+                    <input type="text" id="messageInput" placeholder="Введите сообщение..." onkeypress="handleKeyPress(event)">
+                    <button onclick="sendMessage()">😈 Отправить</button>
+                </div>
+            </div>
+            <div class="controls">
+                <button onclick="connectWebSocket()">😈 Подключиться</button>
+                <button onclick="disconnectWebSocket()">😈 Отключиться</button>
+                <button onclick="clearChat()">😈 Очистить чат</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>😈 Server-Sent Events (SSE)</h2>
+            <div id="sseStatus" class="status disconnected">😈 SSE отключено</div>
+            <div class="controls">
+                <button onclick="connectSSE()">😈 Подключить SSE</button>
+                <button onclick="disconnectSSE()">😈 Отключить SSE</button>
+                <button onclick="clearUpdates()">😈 Очистить обновления</button>
+            </div>
+            <div id="sseUpdates" class="sse-updates">
+                <p>😈 Обновления появятся здесь...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://jsonplaceholder.typicode.com';
+        let websocket = null;
+        let eventSource = null;
+
+        async function loadData() {
+            const dataType = document.getElementById('dataType').value;
+            const limit = document.getElementById('limit').value;
+            const statusDiv = document.getElementById('apiStatus');
+            const dataDiv = document.getElementById('apiData');
+
+            statusDiv.className = 'status loading';
+            statusDiv.textContent = '😈 Загрузка данных...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/${dataType}?_limit=${limit}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                statusDiv.className = 'status connected';
+                statusDiv.textContent = `😈 Успешно загружено ${data.length} записей`;
+                
+                displayData(data, dataType);
+                
+            } catch (error) {
+                statusDiv.className = 'status disconnected';
+                statusDiv.textContent = `😈 Ошибка загрузки: ${error.message}`;
+                dataDiv.innerHTML = `<div class="error">😈 Не удалось загрузить данные: ${error.message}</div>`;
+            }
+        }
+
+        function displayData(data, type) {
+            const dataDiv = document.getElementById('apiData');
+            
+            if (type === 'users') {
+                dataDiv.innerHTML = data.map(user => `
+                    <div class="user-card">
+                        <div class="user-avatar">${user.name.charAt(0)}</div>
+                        <div class="user-info">
+                            <h3>${user.name}</h3>
+                            <p>😈 ${user.email}</p>
+                            <p>😈 ${user.address.city}, ${user.address.street}</p>
+                            <p>😈 ${user.phone}</p>
+                            <p>😈 ${user.website}</p>
+                        </div>
+                    </div>
+                `).join('');
+            } else if (type === 'posts') {
+                dataDiv.innerHTML = data.map(post => `
+                    <div class="post-card">
+                        <h3 class="post-title">${post.title}</h3>
+                        <p class="post-body">${post.body}</p>
+                        <p><small>😈 User ID: ${post.userId}, Post ID: ${post.id}</small></p>
+                    </div>
+                `).join('');
+            } else {
+                dataDiv.innerHTML = data.map(item => `
+                    <div class="data-item">
+                        <pre>${JSON.stringify(item, null, 2)}</pre>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function clearData() {
+            document.getElementById('apiData').innerHTML = '';
+            document.getElementById('apiStatus').textContent = '😈 Данные очищены';
+            document.getElementById('apiStatus').className = 'status';
+        }
+
+        function connectWebSocket() {
+            const statusDiv = document.getElementById('websocketStatus');
+            
+            try {
+                websocket = new WebSocket('wss://echo.websocket.org');
+                
+                websocket.onopen = function(event) {
+                    statusDiv.className = 'status connected';
+                    statusDiv.textContent = '😈 WebSocket подключен';
+                    addMessage('Система', '😈 Подключен к WebSocket серверу', 'system');
+                };
+                
+                websocket.onmessage = function(event) {
+                    if (event.data !== 'Connection established') {
+                        addMessage('Сервер', event.data, 'server');
+                    }
+                };
+                
+                websocket.onclose = function(event) {
+                    statusDiv.className = 'status disconnected';
+                    statusDiv.textContent = '😈 WebSocket отключен';
+                    addMessage('Система', '😈 Соединение закрыто', 'system');
+                };
+                
+                websocket.onerror = function(error) {
+                    statusDiv.className = 'status disconnected';
+                    statusDiv.textContent = '😈 Ошибка WebSocket';
+                    addMessage('Система', `😈 Ошибка: ${error}`, 'system');
+                };
+                
+            } catch (error) {
+                statusDiv.className = 'status disconnected';
+                statusDiv.textContent = `😈 Ошибка подключения: ${error.message}`;
+            }
+        }
+
+        function disconnectWebSocket() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            if (!websocket || websocket.readyState !== WebSocket.OPEN) {
+                alert('😈 WebSocket не подключен');
+                return;
+            }
+            
+            addMessage('Вы', message, 'own');
+            websocket.send(message);
+            input.value = '';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function addMessage(sender, text, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `<strong>${sender}:</strong> ${text}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function clearChat() {
+            document.getElementById('messages').innerHTML = '';
+        }
+
+        function connectSSE() {
+            const statusDiv = document.getElementById('sseStatus');
+            const updatesDiv = document.getElementById('sseUpdates');
+            
+            try {
+                statusDiv.className = 'status loading';
+                statusDiv.textContent = '😈 Подключаемся к SSE...';
+                
+                updatesDiv.innerHTML = '<p>😈 Запуск эмуляции SSE обновлений...</p>';
+                
+                let counter = 0;
+                eventSource = setInterval(() => {
+                    counter++;
+                    const updateTypes = ['новый пост', 'новый комментарий', 'обновление пользователя', 'системное уведомление'];
+                    const randomType = updateTypes[Math.floor(Math.random() * updateTypes.length)];
+                    
+                    const updateDiv = document.createElement('div');
+                    updateDiv.className = 'update-item';
+                    updateDiv.innerHTML = `
+                        <strong>😈 ${randomType}</strong><br>
+                        <small>${new Date().toLocaleTimeString()}</small><br>
+                        Тестовое обновление #${counter} через SSE эмуляцию
+                    `;
+                    
+                    updatesDiv.appendChild(updateDiv);
+                    updatesDiv.scrollTop = updatesDiv.scrollHeight;
+                    
+                }, 3000);
+                
+                statusDiv.className = 'status connected';
+                statusDiv.textContent = '😈 SSE подключено (эмуляция)';
+                
+            } catch (error) {
+                statusDiv.className = 'status disconnected';
+                statusDiv.textContent = `😈 Ошибка SSE: ${error.message}`;
+                updatesDiv.innerHTML = `<div class="error">😈 Не удалось подключиться к SSE: ${error.message}</div>`;
+            }
+        }
+
+        function disconnectSSE() {
+            if (eventSource) {
+                clearInterval(eventSource);
+                eventSource = null;
+            }
+            document.getElementById('sseStatus').className = 'status disconnected';
+            document.getElementById('sseStatus').textContent = '😈 SSE отключено';
+        }
+
+        function clearUpdates() {
+            document.getElementById('sseUpdates').innerHTML = '<p>😈 Обновления очищены</p>';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+    </script>
+</body>
+</html>
